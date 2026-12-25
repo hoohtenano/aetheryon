@@ -208,3 +208,65 @@ function patrol(a,dt){
   }
   return point
 }
+
+const familiar=wildcat()
+familiar.visible=false
+let bite=0
+function spiritBond(dt){
+  familiar.visible=p.role===3
+  if(!familiar.visible)return
+  let o=familiar.position
+  let enemy=aim&&aim.hp>0&&distance(aim)<16?aim:null
+  let x=enemy?enemy.x+1:p.x-1.4*cos(angle),z=enemy?enemy.z+1:p.z+1.4*sin(angle)
+  o.x+=(x-o.x)*min(1,dt*5)
+  o.z+=(z-o.z)*min(1,dt*5)
+  o.y=ground(o.x,o.z)+.06*abs(sin(clock*11))
+  familiar.rotation.y=Math.atan2(o.x-x,o.z-z)
+  bite-=dt
+  if(enemy&&distance(o,enemy)<2.6&&bite<0){
+    bite=1.2
+    hit(enemy,6+p.level,false)
+  }
+}
+const hazards=[]
+function warning(e){
+  if(!e.boss)return
+  let count=[0,3,4,6,8,5,10][e.id]
+  for(let i=0;i<count;i++){
+    let a=PI*2*i/count+clock
+    let x=p.x+5.4*cos(a),z=p.z+5.4*sin(a)
+    const o=hazards.find(h=>h.left<=0)||{ring:part(scene,'ring','!#ff8849',0,0,0,2,2,.55,0,PI/2)}
+    if(!hazards.includes(o))hazards.push(o)
+    Object.assign(o,{x,z,left:.93+.13*i,color:sites[e.id][3]})
+    o.ring.position.set(x,ground(x,z)+.23,z)
+    o.ring.visible=true
+  }
+}
+function resolveHazards(dt){
+  for(const h of hazards){
+    if(h.left<=0)continue
+    h.left-=dt
+    if(h.left<=0){
+      h.ring.visible=false
+      burst(h.x,h.ring.position.y,h.z,h.color)
+      if(distance(h)<2&&roll<=0&&guard<=0&&alt<.7)p.hp-=block?4:15
+    }
+  }
+}
+function windAudio(){
+  let buffer=audio.createBuffer(1,2*audio.sampleRate,audio.sampleRate),samples=buffer.getChannelData(0)
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+  const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
+  filter.type='lowpass'
+  source.buffer=buffer
+  source.loop=true
+  source.connect(filter).connect(gain).connect(audio.destination)
+  gain.gain.value=0
+  source.start()
+  return ()=>{
+    const river=clamp(1-abs(p.z-34)/14,0,1)
+    gain.gain.setTargetAtTime(muted||mode?0:.048+river*.08,audio.currentTime,.3)
+    filter.frequency.setTargetAtTime(330+river*970+sin(clock*.71)*120,audio.currentTime,.3)
+  }
+}
+let ambience

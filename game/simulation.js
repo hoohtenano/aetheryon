@@ -6,7 +6,7 @@ if(!o.once){panel(o.name.startsWith('Sera')?'sera':o.name);return}
 o.g.visible=false;p.taken.push(o.key)
 if(o.name==='Reliquary'){earn(45,40);p.bag.push(3)}else p[{Ore:'ore',Herb:'herbs',Timber:'wood'}[o.name]]++
 notify(o.name==='Reliquary'?'Epic steel · 40 gold':o.name+' collected');tone(720,.56);focus=null;save()}
-function unlockSound(){if(!audio)audio=new AudioContext();if(audio.state==='suspended')audio.resume()}
+function unlockSound(){if(!audio){audio=new AudioContext();ambience=windAudio()};if(audio.state==='suspended')audio.resume()}
 addEventListener('pointerdown',unlockSound)
 onkeydown=e=>{
 if(e.target instanceof HTMLInputElement)return
@@ -116,7 +116,7 @@ if(l<r&&roll<=0&&guard<=0&&alt<1.1){
 p.hp-=(e.boss?rage?39:28:13)*(block?.23:1)*(p.role===0?.8:1);shake=.18}
 e.timer=rage?.83:1.42}}
 else if(l<(e.boss?25:12)&&distance(e,e.home)<27){
-if(l<r-.6&&e.timer<=0)e.wind=e.boss?1.25:.82
+if(l<r-.6&&e.timer<=0){e.wind=e.boss?1.25:.82;if(rage)warning(e)}
 else if(l>r*.51)chase(e,p,dt*(rage?3.9:2.56))}
 else if(distance(e,e.home)>.6)chase(e,e.home,dt*2)}
 e.g.position.set(e.x,ground(e.x,e.z)+.09*sin(clock*3),e.z)
@@ -155,7 +155,7 @@ atmosphere(dt)
 if(!mode){
 attackTime=max(0,attackTime-dt);roll-=dt;guard-=dt;notice-=dt;if(notice<=0)$('toast').textContent=''
 cool.forEach((v,i)=>cool[i]=max(0,v-dt))
-move(dt);sunVault(dt);boss=simulate(dt)
+move(dt);sunVault(dt);spiritBond(dt);resolveHazards(dt);boss=simulate(dt)
 if((auto+=dt)>12){save();auto=0}}
 else{hero.position.set(p.x,ground(p.x,p.z),p.z);mount.visible=false;allies.forEach(a=>a.g.position.set(a.x,ground(a.x,a.z),a.z))}
 let center=hero.position.clone().add(V(0,1.38+.19*ride,0)),dir=V(sin(angle)*cos(pitch),sin(pitch),cos(angle)*cos(pitch))
@@ -178,9 +178,9 @@ for(let f of fx)if(f.t>0){f.t-=dt;f.m.visible=f.t>0;f.m.position.addScaledVector
 for(let i=numbers.length-1;i>=0;i--){let n=numbers[i];n.t-=dt;project(n.el,n.v,3-n.t);if(n.t<0){n.el.remove();numbers.splice(i,1)}}
 if(!mode&&(tick-=dt)<=0){hud(boss);tick=.08}
 animateStrike()
-drawActors([hero,mount,stable,...allies.map(a=>a.g),...enemies.map(e=>e.g),...things.filter(o=>!o.once).map(o=>o.g),...birds])
+drawActors([hero,mount,stable,familiar,...allies.map(a=>a.g),...enemies.map(e=>e.g),...things.filter(o=>!o.once).map(o=>o.g),...birds])
 }
-function frame(now){advance(now);if(!mode||mode==="start"||mode==="create")renderer.render(scene,camera);requestAnimationFrame(frame)}
+function frame(now){ambience?.();advance(now);if(!mode||mode==="start"||mode==="create")renderer.render(scene,camera);requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 
 const weatherCloud=new T.BufferGeometry()

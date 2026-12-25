@@ -84,4 +84,46 @@ part(g,'round',gold,a*1.24,.72,-.17,.417,.15,.463,.22*a)
 for(let i=0;i<3;i++)part(g,'gem',c,a*(.8+i*.24),2.16-i*.15,.04,.18,.52,.21,-a*(i*.38+.2))
 if(boss)for(let j=0;j<id+1;j++)part(g,'gem',c,a*(.5+j*.31),2.21-j*.21,.53,.36,1.6,.28,-a*(.2+j*.24))}
 if(boss)part(g,'ring','!#ffd779',0,1.94,.87,1.65,1.65,1.2)
+if(boss)mantle(g,id,c)
 g.scale.setScalar(boss?2.45:.69);return g}
+
+function wildcat(){
+  const cat=group()
+  part(cat,'rock',0x398a83,0,.45,0,.27,.29,.63)
+  part(cat,'rock',0x47af99,0,.71,-.41,.31,.32,.34)
+  for(const a of [-1,1]){
+    part(cat,'leaf',0x236675,a*.19,.99,-.4,.13,.32,.12)
+    part(cat,'gem',glow,a*.136,.74,-.71,.063,.036,.042)
+    for(const b of [-1,1])part(cat,'taper',0x23526a,a*.15,.22,b*.32,.089,.41,.088)
+  }
+  part(cat,'taper',0x47af99,0,.66,.64,.085,.72,.082,0,.63)
+  return cat
+}
+function mantle(g,id,c){
+  if(id===1)for(let side of [-1,1]){
+    for(let i=0;i<4;i++){
+      part(g,'taper',0x705039,side*(.58+i*.16),2.7+i*.15,.06,.07,.66,.08,side*-.58)
+      part(g,'gem',0x88da5a,side*(.47+i*.16),2.85+i*.15,.06,.08,.24,.09,side*.37)
+    }
+  }
+  if(id===2){
+    for(let i=0;i<18;i++){
+      let a=i*.27
+      part(g,'rock',i%2?0x73b5d3:0x396295,1.84*sin(a),.45+.23*a,2.23*cos(a)+.43,.43,.43,.59)
+      part(g,'gem',c,1.84*sin(a),.94+.23*a,2.23*cos(a)+.43,.13,.42,.16)
+    }
+  }
+  if(id===3){
+    for(let i=0;i<4;i++)part(g,'flare',0xe75a21,0,.46+i*.25,0,.645,.077,.59)
+    part(g,'round',ink,1.67,1.4,-.56,.068,2.7,.06)
+    part(g,'taper',0xb13e24,1.67,2.83,-.56,.72,.86,.58)
+    part(g,'round',gold,1.67,3.26,-.56,.54,.16,.54)
+  }
+  if(id===5)for(let i=0;i<7;i++){
+    let a=i*.45
+    part(g,'gem',gold,cos(a)*.55,2.3+sin(a)*.55,0,.15,.35,.11,a-1.57)
+  }
+  if(id===6||id===4)for(let s of [-1,1])for(let i=0;i<7;i++){
+    part(g,'gem',i%2?c:0x4b4b83,s*(1.5+i*.24),1.33+i*.23,.56,.35,1.24,.19,-s*.65)
+  }
+}
