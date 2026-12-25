@@ -22,7 +22,7 @@ if(k===' '&&alt===0)vy=7.4
 if(k==='q'&&p.energy>=22){roll=.32;p.energy-=22;tone(280,.33,'sine',.05,55)}
 if(k==='h'){mounted=!mounted;tone(114,.44,'triangle',.1,240)}
 if(k==='e')interact()
-if(k==='f'&&p.potions){p.potions--;p.hp=min(hpMax(),p.hp+70);burst(p.x,hero.position.y,p.z,0x77ffbb)}
+if(k==='f'&&p.potions&&p.hp<hpMax()){p.potions--;p.hp=min(hpMax(),p.hp+70);burst(p.x,hero.position.y,p.z,0x77ffbb)}
 if(k==='tab'){let near=enemies.filter(e=>e.hp>0&&distance(e)<30);aim=near[(near.indexOf(aim)+1)%near.length]}
 if(+k>=1&&+k<=5)strike(+k)}
 onkeyup=e=>keys.delete(e.key.toLowerCase())
@@ -30,9 +30,10 @@ oncontextmenu=e=>e.preventDefault()
 let drag=0
 $('view').onpointerdown=e=>{drag=0;if(e.button===2)block=true}
 onpointermove=e=>{if(mode||!e.buttons)return
-drag+=abs(e.movementX)+abs(e.movementY);angle-=e.movementX*.005;pitch=clamp(pitch+e.movementY*.004,-.28,1.15)}
+if(clock>manualUntil&&rig.blend>.1)angle=rig.yaw
+manualUntil=clock+1.2;drag+=abs(e.movementX)+abs(e.movementY);angle-=e.movementX*.005;pitch=clamp(pitch+e.movementY*.004,-.28,1.15)}
 onpointerup=e=>{if(e.button===2)block=false;if(e.target===$('view')&&e.button===0&&drag<6)strike(0)}
-onwheel=e=>{if(!mode)zoom=clamp(zoom+e.deltaY*.006,3.3,10)}
+onwheel=e=>{if(!mode)zoom=clamp(zoom+e.deltaY*.003,3.8,6.5)}
 onblur=()=>{keys.clear();block=false}
 const held=k=>+keys.has(k)
 function blocked(x,z,y){return walls.some(w=>abs(x-w.x)<w.w&&abs(z-w.z)<w.d&&w.h>y)}
@@ -65,10 +66,29 @@ if(mark&&distance(mark)<3)mark=null}
 function chase(a,t,d){
 let l=distance(a,t)||1;a.x+=(t.x-a.x)*d/l;a.z+=(t.z-a.z)*d/l
 a.g.rotation.y=Math.atan2(a.x-t.x,a.z-t.z)}
+// Reuse the two rift actors and their GPU resources between invasions.
+function closeRift(){
+  for(const e of enemies)if(e.event){
+    e.hp=e.wind=0
+    e.g.visible=false
+    e.el.hidden=true
+    if(e.warning)e.warning.visible=false
+    if(aim===e)aim=null
+  }
+}
 function simulate(dt){
-nextEvent-=dt;eventTime-=dt
+nextEvent-=dt
+if(eventTime>0&&(eventTime-=dt)<=0)closeRift()
 if(nextEvent<0){nextEvent=106;eventTime=35;p.event++
-for(let a of [-1,1])foe(clamp(p.x+a*7,-102,102),p.z-10,region,false,true)
+const pool=enemies.filter(e=>e.event)
+for(let a of [-1,1]){
+  const x=clamp(p.x+a*7,-102,102),z=max(-116,p.z-10)
+  const e=pool.pop()
+  if(!e){foe(x,z,region,false,true);continue}
+  if(e.id!==region){scene.remove(e.g);e.g=warden(region,false)}
+  const hp=49+region*9
+  Object.assign(e,{x,z,home:{x,z},id:region,hp,max:hp,timer:1,wind:0,stun:0,recoil:0})
+}
 notify('Rift invasion   ·   Defend the road')}
 for(let a of allies){
 let target=a.home,run=false,near=distance(a),attack=0
@@ -81,10 +101,19 @@ else{target={x:a.home.x+sin(clock*.38+a.i)*1.7,z:a.home.z+cos(clock*.27+a.i)*4.3
 if(!a.civil){
 if(!a.joined)target=patrol(a,dt)||target
 let e=enemies.filter(e=>e.hp>0&&distance(e,a)<(a.joined?15:6)&&(!e.boss||a.joined&&p.story&&distance(e)<16&&(e.id!=6||fragments()===5))).sort((e,f)=>distance(e,a)-distance(f,a))[0]
+if(a.joined&&p.story){
+  let giant=enemies.find(t=>t.boss&&t.hp>0&&distance(t)<13&&(t.id!==6||fragments()===5))
+  if(giant)e=giant
+}
 if(e){
 target=e
 if(distance(e,a)<(a.i%2?10:e.boss?4.6:3)){
 chase(a,e,0);target=a
+if(a.joined&&e.boss){
+  const bearing=Math.atan2(p.x-e.x,p.z-e.z)
+  const offset=p.party.indexOf(a.name)===0?-1.23:1.14
+  target={x:e.x+sin(bearing+offset)*4,z:e.z+cos(bearing+offset)*4}
+}
 if(a.timer<=0){
 a.timer=1.7;hit(e,6+a.i,false);if(e.hp<=0)a.score++
 burst(e.x,e.g.position.y+1,e.z,0xffda66,5)
@@ -95,11 +124,11 @@ a.g.position.set(a.x,max(ground(a.x,a.z),-.95),a.z)
 a.g.visible=near<43
 if(a.g.visible)gait(a.g,clock*8+a.i,+run,attack)
 a.el.hidden=true
-if(!a.civil&&near<10){a.el.textContent=a.name+' · AI '+(2+a.i);project(a.el,a.g.position,2.37)}}
+}
 let boss=null
 for(let e of enemies){
 let l=distance(e)
-e.el.hidden=true;e.ring.visible=false;e.g.visible=e.hp>0&&l<67
+if(e.warning)e.warning.visible=false;e.el.hidden=true;e.ring.visible=false;e.g.visible=e.hp>0&&l<67
 if(e.hp<=0){
 if(!e.boss&&!e.event&&(e.dead-=dt)<0&&l>18){e.hp=e.max;Object.assign(e,e.home)}
 continue}
@@ -109,32 +138,40 @@ if(e.boss&&l<24)boss=e
 e.timer-=dt;e.stun-=dt
 if(e.stun<=0&&active){
 if(e.wind>0){
-e.wind-=dt;e.ring.visible=true;e.ring.position.set(e.x,ground(e.x,e.z)+.21,e.z);e.ring.scale.set(r,r,.6)
+e.wind-=dt;dangerZone(e,r)
 if(e.wind<=0){
 burst(e.x,e.g.position.y+.4,e.z,sites[e.id][3],32);tone(93,.46,'sawtooth',.047,27)
 if(l<r&&roll<=0&&guard<=0&&alt<1.1){
-p.hp-=(e.boss?rage?39:28:13)*(block?.23:1)*(p.role===0?.8:1);shake=.18}
+p.hp-=(e.boss?rage?39:28:13)*(block?.23:1)*(p.role===0?.8:1);shake=.107}
 e.timer=rage?.83:1.42}}
 else if(l<(e.boss?25:12)&&distance(e,e.home)<27){
 if(l<r-.6&&e.timer<=0){e.wind=e.boss?1.25:.82;if(rage)warning(e)}
 else if(l>r*.51)chase(e,p,dt*(rage?3.9:2.56))}
 else if(distance(e,e.home)>.6)chase(e,e.home,dt*2)}
 e.g.position.set(e.x,ground(e.x,e.z)+.09*sin(clock*3),e.z)
-e.g.rotation.x=e.wind>0?-.22:0
-if(l<12&&!e.boss){e.el.innerHTML=(aim===e?'◆ ':'')+e.name+meter(e.hp/e.max,'#ff7058');project(e.el,e.g.position,2.46)}}
-if(p.hp<=0){p.hp=hpMax();p.x=0;p.z=19;angle=0;p.gold=max(0,p.gold-5);notify('Rescued by the guild   ·   −5 gold')}
+e.recoil=max(0,(e.recoil||0)-dt);e.g.rotation.x=(e.wind>0?-.14:0)+.33*e.recoil;e.g.rotation.z=sin(e.recoil*23)*e.recoil*.31
+ }
+if(p.hp<=0){rescue();boss=null}
 soundtrack(dt,boss)
 return boss}
+function projectActors(){
+for(const a of allies)if(!a.civil&&distance(a)<9&&(a.joined||a.i<2)){
+  a.el.textContent=a.name+' · AI '+(2+a.i);project(a.el,a.g.position,2.37)
+}
+for(const e of enemies)if(e.hp>0&&!e.boss&&distance(e)<10){e.el.innerHTML=(aim===e?'◆ ':'')+e.name+meter(e.hp/e.max,'#ff7058');project(e.el,e.g.position,2.46)}}
+function rescue(){p.hp=hpMax();p.x=0;p.z=19;alt=vy=roll=ride=0;mounted=mount.visible=false;region=0;resetView();hero.position.copy(rig.root);p.gold=max(0,p.gold-5);notify('Rescued by the guild   ·   −5 gold')}
 function meter(f,c){return '<i><em style="background:'+c+';width:'+clamp(f*100,0,100)+'%"></em></i>'}
-function hud(boss){
+function projectObjects(){
 focus=null
 for(let o of things){
 o.el.hidden=true
 if(!o.g.visible)continue
 let l=distance(o)
 if(l<3.4&&(!focus||l<distance(focus)))focus=o
-if(l<(o.once?7:20)){
+if(l<(o.once?3.5:20)){
 o.el.textContent=(o.name.startsWith('Sera')?'✦ ':'◇ ')+o.name;project(o.el,o.g.position,o.once?1.8:o.name.startsWith("Sera")?2.8:3.8)}}
+}
+function hud(boss){
 $('prompt').hidden=!focus
 if(focus)$('prompt').textContent='E　'+focus.name
 $('stats').innerHTML='<b>✦ '+p.name+'</b>　<small>LV '+p.level+'　'+classes[p.role]+'</small>'+meter(p.hp/hpMax(),'#ed5549')+meter(p.mp/100,'#50caff')+meter(p.energy/100,'#a4da62')
@@ -147,37 +184,31 @@ $('bar').innerHTML=['✧','◈','ϟ','✷','✵'].map((s,i)=>'<div><span>'+power
 mapDraw($('mini'))}
 let last=performance.now(),tick=0,auto=0
 function advance(now){
-let dt=min(.075,(now-last)/1000);last=now
+let dt=clamp((now-last)/1000,0,.075);last=now
 if(mode&&mode!=='start'&&mode!=='create'){return}
 clock+=dt;let boss=null
 windTime.value=clock
 atmosphere(dt)
 if(!mode){
-attackTime=max(0,attackTime-dt);roll-=dt;guard-=dt;notice-=dt;if(notice<=0)$('toast').textContent=''
+attackTime=max(0,attackTime-dt);roll=max(0,roll-dt);guard=max(0,guard-dt);notice-=dt;if(notice<=0)$('toast').textContent=''
 cool.forEach((v,i)=>cool[i]=max(0,v-dt))
 move(dt);sunVault(dt);spiritBond(dt);resolveHazards(dt);boss=simulate(dt)
 if((auto+=dt)>12){save();auto=0}}
 else{hero.position.set(p.x,ground(p.x,p.z),p.z);mount.visible=false;allies.forEach(a=>a.g.position.set(a.x,ground(a.x,a.z),a.z))}
-let center=hero.position.clone().add(V(0,1.38+.19*ride,0)),dir=V(sin(angle)*cos(pitch),sin(pitch),cos(angle)*cos(pitch))
-let len=zoom+ride*1.6
-for(let d=.6;d<len;d+=.28){let pt=center.clone().addScaledVector(dir,d);if(pt.y<ground(pt.x,pt.z)+.3||blocked(pt.x,pt.z,pt.y)){len=d;break}}
-camera.position.copy(center).addScaledVector(dir,len)
-camera.position.x+=rand(shake);shake*=.76
-camera.lookAt(center.clone().add(V(cos(angle)*2.45,0,-sin(angle)*2.45)).addScaledVector(dir,-3).add(V(0,.44,0)))
-camera.updateMatrixWorld()
+followHero(dt,boss)
+if(!mode){projectActors();projectObjects()}
 birds.forEach((b,i)=>{b.position.set(-14+i*1.87+sin(clock*.24)*12,26+sin(i*6.9)*1.3+sin(clock+i),-6-i*1.2);b.children.forEach((w,j)=>w.rotation.z=(j?1:-1)*(1.45+.43*sin(clock*4+i)))})
 pollen.position.copy(hero.position);pollen.position.y+=sin(clock);pollen.rotation.y=clock*.05
 sky.position.copy(camera.position)
-sun.target.position.copy(hero.position);sun.position.copy(hero.position).add(V(-40,54,24))
-let day=clamp(.84+.55*cos(clock*.016),.3,1);sky.material.uniforms.day.value=day;sun.intensity=2*day;hemi.intensity=1.7*day
-scene.fog.color.copy(C(0xd8e5ff)).multiplyScalar(day)
+lightRealms(dt)
 for(let [m,y] of falls){m.position.y-=dt*13;if(m.position.y<0)m.position.y=y}
 water.position.y=-.15+sin(clock*2)*.04
-for(let b of tiles)b.visible=b.boundingSphere.center.distanceTo(hero.position)<b.userData.range+b.boundingSphere.radius
-for(let f of fx)if(f.t>0){f.t-=dt;f.m.visible=f.t>0;f.m.position.addScaledVector(f.v,dt);f.v.y-=dt*16;f.m.scale.set(.09,.45,.09).multiplyScalar(f.t)}
+updateDetail()
+feedback(dt)
 for(let i=numbers.length-1;i>=0;i--){let n=numbers[i];n.t-=dt;project(n.el,n.v,3-n.t);if(n.t<0){n.el.remove();numbers.splice(i,1)}}
 if(!mode&&(tick-=dt)<=0){hud(boss);tick=.08}
 animateStrike()
+footShadows();volcanicAir()
 drawActors([hero,mount,stable,familiar,...allies.map(a=>a.g),...enemies.map(e=>e.g),...things.filter(o=>!o.once).map(o=>o.g),...birds])
 }
 function frame(now){ambience?.();advance(now);if(!mode||mode==="start"||mode==="create")renderer.render(scene,camera);requestAnimationFrame(frame)}

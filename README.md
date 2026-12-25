@@ -22,6 +22,8 @@ Ride downhill to the bridge and talk to Sera inside the south gate. Recruit two 
 | I, C, J, G | Gear, training, journal and guild |
 | Escape | Close a panel or open pause, graphics, sound and save controls |
 
+Drag to override automatic combat framing. Scroll to change the follow distance. The camera shortens its reach near obstacles. Low disables real-time shadows, extra meadow blades and glow sprites on distant landmarks.
+
 The east stall reinforces gear. The west stall brews tonics. Sell spare steel in your pack. Claim contracts in the journal. Look for three stones east of the desert road. The vault rewards travelers who follow the sun. The horse gains a magical form at level 3.
 
 ## Source and packaging
@@ -32,6 +34,8 @@ The browser build is committed. Run `node build.mjs` on Node 22.18+ to strip the
 - kingdom lays out settlements, routes and shrines.
 - actors rigs the travelers, creatures and mounts.
 - adventure handles progression, abilities, sound and encounters.
+- cinematography manages shoulder framing, camera collision, combat effects and lighting.
+- scenery adds foliage, architectural details and roadside props.
 - interface draws the atlas and menus.
 - simulation updates controls, AI, cameras and the HUD.
 

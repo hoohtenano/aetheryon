@@ -1,14 +1,14 @@
 const $=(id:string)=>document.getElementById(id) as any
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(64,1,.07,490), renderer=new T.WebGLRenderer({antialias:true,canvas:$('view')})
 let quality=2
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix(); renderer.setPixelRatio([.58,.8,1,1.3][quality]);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=quality>0}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix(); renderer.setPixelRatio([.58,.8,1,1.3][quality]);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=quality>0; if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true}
 resize();onresize=resize
 renderer.shadowMap.type=T.PCFShadowMap
 const hemi=new T.HemisphereLight(0xfffaff,0xb6a1bd,1.56),sun=new T.DirectionalLight(0xffe4b5,2)
 scene.add(hemi,sun,sun.target)
 sun.castShadow=true
-Object.assign(sun.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:1,far:145})
-sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.035;sun.shadow.bias=-.00035
+Object.assign(sun.shadow.camera,{left:-21,right:21,top:21,bottom:-21,near:1,far:145})
+sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.025;sun.shadow.bias=-.00018;sun.shadow.radius=2.1
 scene.fog=new T.FogExp2(0xccdcf4,.007)
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),C=(c:any)=>new T.Color(c),{sin,cos,PI,hypot,abs,min,max,floor}=Math,clamp=(v,a,b)=>min(b,max(a,v))
 let seed=231
@@ -26,10 +26,11 @@ c=mix(vec3(.055,.08,.22)+.08*c,c,day);
 gl_FragColor=vec4(c,1.);}`}))
 scene.add(sky)
 const geos={rock:new T.DodecahedronGeometry(1),gem:new T.OctahedronGeometry(1),cone:new T.ConeGeometry(1,1,9),box:new T.BoxGeometry(),round:new T.CylinderGeometry(1,1,1,12),taper:new T.CylinderGeometry(.65,1,1,10),flare:new T.CylinderGeometry(1,.55,1,10),ring:new T.TorusGeometry(1,.05,6,40),leaf:new T.ConeGeometry(1,1,4)}
+geos.pebble=new T.IcosahedronGeometry(1)
 const materials=new Map()
 function part(g,k,c,x,y,z,w,h=w,d=w,rz=0,rx=0,ry=0){
 if(!materials.has(c))materials.set(c,typeof c==='string'&&c.startsWith('!')?new T.MeshBasicMaterial({color:c.slice(1)}):new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.82}))
-let m=new T.Mesh(geos[k],materials.get(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.set(rx,ry,rz);g.add(m);m.castShadow=m.receiveShadow=true;return m}
+let m=new T.Mesh(k==="rock"&&w<.72&&g===land?geos.pebble:geos[k],materials.get(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.set(rx,ry,rz);g.add(m);m.castShadow=m.receiveShadow=true;return m}
 const land=group(),tiles=[]
 function batch(){
 land.updateMatrixWorld(true)
@@ -40,9 +41,10 @@ if(!buckets.has(key))buckets.set(key,[])
 buckets.get(key).push(m)})
 for(let list of buckets.values()){
 let first=list[0],mat=first.material.clone();mat.color.set(0xffffff)
+if(first.geometry===geos.gem||first.geometry===geos.ring){mat.roughness=.28;mat.metalness=.13}
 let b=new T.InstancedMesh(first.geometry,mat,list.length),size=0
 list.forEach((m,i)=>{b.setMatrixAt(i,m.matrixWorld);b.setColorAt(i,m.material.color);size=max(size,m.matrixWorld.getMaxScaleOnAxis())})
-if(first.geometry===geos.leaf&&size<1) mat.onBeforeCompile=windShader; b.castShadow=size>.5;b.receiveShadow=true;b.computeBoundingSphere();b.userData.range=size<.6?65:size<3?125:350;scene.add(b);tiles.push(b)}
+if(first.geometry===geos.leaf&&size<1) mat.onBeforeCompile=windShader; b.castShadow=size>1&&size<40;b.receiveShadow=true;b.computeBoundingSphere();b.userData.range=size<.65?36:size<3?105:350;b.userData.size=size;scene.add(b);tiles.push(b)}
 land.clear()}
 const sites=[['Eldoria',0,12,0xffce79],['Emerald Wilds',-64,0,0x63edb6],['Frostveil',-58,-65,0xbaf5ff],['Ashen Dominion',60,-62,0xff7456],['Celestial Archipelago',72,2,0x8ddfff],['Sunscar Desert',70,69,0xffca65],['The Abyss',0,-98,0xcf87ff]]
 function zone(x,z){let id=0,best=Infinity;sites.forEach(([,a,b],i)=>{let l=hypot(x-a,z-b);if(l<best){id=i;best=l}});return id}
@@ -52,28 +54,48 @@ let hill=clamp((z-42)/16,0,1),skyland=clamp((x-34)/30,0,1)*clamp((45-abs(z))/25,
 let river=clamp((8-abs(z-34))/4,0,1)*clamp((53-abs(x))/14,0,1)
 return 1+hill*hill*(3-2*hill)*12+skyland*16-3*river+clamp((abs(x)-11)/22,0,1)*(1.15*sin(x*.15)*cos(z*.2)+.65*sin(z*.31+x*.12))}
 function ground(x,z){return abs(x)<3.4&&abs(z-34)<9?1.28:height(x,z)}
-const grass=[0x86b448,0x358760,0xe4f7ff,0x623d42,0x70b79a,0xeab45e,0x433361]
+const grass=[0x8fba40,0x3b9751,0xd9f0ff,0x623d42,0x70b79a,0xeab45e,0x433361]
+const terrainMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.96})
+function splitGround(positions,colors){
+  for(let i=0;i<246;i+=48)for(let j=0;j<240;j+=48){
+    const pos=[],col=[],idx=[]
+    for(let row=i;row<=min(246,i+48);row++)for(let x=j;x<=j+48;x++){
+      const n=(row*241+x)*3,k=pos.length/3
+      pos.push(positions[n],positions[n+1],positions[n+2])
+      col.push(colors[n],colors[n+1],colors[n+2])
+      if(row>i&&x>j)idx.push(k-50,k-1,k,k-50,k,k-49)
+    }
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    geo.setAttribute('color',new T.Float32BufferAttribute(col,3))
+    geo.setIndex(idx);geo.computeVertexNormals()
+    const mesh=new T.Mesh(geo,terrainMaterial)
+    scene.add(mesh);mesh.receiveShadow=true
+  }
+}
 function terrain(){
-let points=[],colors=[],indices=[]
+let points=[],colors=[]
 for(let i=0;i<=246;i++)for(let j=0;j<=240;j++){
 let x=j-120,z=i-132,h=height(x,z),id=zone(x,z),n=points.length/3
 points.push(x,h,z)
 let col=C(grass[id]).multiplyScalar(.76+rand(.34)+.12*sin(x*.4+z*.22))
-if(h<.6)col=C(0xe4ce98)
-if(abs(x-road(z))<2.3+rand(.65)||abs(z-8)<2&&abs(x)<71||abs(x-62)<2&&abs(z)<68||abs(x+60)<2&&z<8&&z>-66||abs(z+65)<2&&abs(x)<63||abs(x)<12&&z>-9&&z<15)col=C(id===0&&z<16?0xc4aa88:0xd9b072).multiplyScalar(.72+rand(.34))
-colors.push(...col.toArray());if(i*j)indices.push(n-242,n-1,n,n-242,n,n-241)}
-let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals()
-let m=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}));scene.add(m);m.receiveShadow=true}
+if(h<.6&&abs(z-34)<10)col=C(0xe4ce98)
+if(abs(x-road(z))<2.3+rand(.65)||abs(z-8)<2&&abs(x)<71||abs(x-62)<2&&abs(z)<68||abs(x+60)<2&&z<8&&z>-66||abs(z+65)<2&&abs(x)<63||abs(x)<12&&z>-9&&z<15)col=C(id===0&&z<16?0xc6aa88:id===2?0xa6b6ca:id===3?0x9f5854:0xd9b072).multiplyScalar(.72+rand(.34))
+colors.push(...col.toArray())}
+splitGround(points,colors)}
 terrain()
 const water=part(scene,'box',0x1abecb,0,-.15,34,102,.2,12);water.material.roughness=.17;water.castShadow=false
 function crystal(g,x,y,z,s,c){
 part(g,'gem',c,x,y+s,z,s*.42,s,s*.42)
 part(g,'gem','!#fff6bf',x,y+s*1.18,z+s*.32,.08*s,.46*s,.08*s)}
+const forest=[]
 function pine(x,z,s){
+forest.push({x,z,s,base:height(x,z)})
 let g=group(land,x,height(x,z)-.2,z),ice=zone(x,z)==2
 part(g,'round',0x593e39,0,s*.31,0,s*.055,s*.62,s*.055)
 for(let i=0;i<4;i++)part(g,'cone',ice?0xd4ecff:[0x144e4f,0x17605a,0x267657,0x45905c][i],0,s*(.39+i*.16),0,s*(.29-i*.044),s*.47,s*(.29-i*.044),0,0,rand(6))}
 function crown(x,z,s,gold){
+forest.push({x,z,s,base:height(x,z)})
 let g=group(land,x,height(x,z)-.2,z)
 part(g,'taper',0x553139,0,s*.36,0,s*.08,s*.74,s*.08)
 for(let i=0;i<10;i++){
@@ -96,6 +118,16 @@ function drawActors(roots){
       if(!b){
         let mat=m.material.clone()
         mat.color.set(0xffffff)
+        if(m.geometry===geos.cape){
+          mat.vertexColors=true
+          mat.side=T.DoubleSide
+          mat.emissive.set(0x250710)
+          mat.flatShading=false
+        }else if(m.material.isMeshStandardMaterial){
+          mat.roughness=.39
+          mat.metalness=.12
+          mat.emissive.set(0x0d0c1d)
+        }
         b=new T.InstancedMesh(m.geometry,mat,2048)
         b.count=0
         b.frustumCulled=false
@@ -108,6 +140,9 @@ function drawActors(roots){
     })
   }
   for(const b of skeletonBatches.values()){
+    if(!b.count)continue
+    b.instanceMatrix.clearUpdateRanges();b.instanceMatrix.addUpdateRange(0,b.count*16)
+    b.instanceColor.clearUpdateRanges();b.instanceColor.addUpdateRange(0,b.count*3)
     b.instanceMatrix.needsUpdate=true
     b.instanceColor.needsUpdate=true
   }

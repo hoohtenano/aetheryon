@@ -74,8 +74,8 @@ for(let i=0;i<92;i++){
 let a=rand(6.28),x=sin(a)*(141+rand(56)),z=cos(a)*(157+rand(48)),s=24+rand(52)
 for(let j=0;j<3;j++)part(land,'cone',[0x465777,0x8997ba,0xfffaff][j],x,s*(.45+j*.139),z,43-j*12,s*(1-j*.28),45-j*12,.12,0,a)}
 for(let i=0;i<36;i++){
-let x=rand(350)-175,y=42+rand(53),z=-80-rand(80)
-for(let j=0;j<6;j++)part(land,'rock','!#fff6df',x+rand(28),y+rand(4),z,11,2+rand(4),7)}
+rand(350);rand(53);rand(80)
+for(let j=0;j<6;j++){rand(28);rand(4);rand(4)}}
 const falls=[]
 function cascade(x,y,z,w){
 part(land,'box',0x48dbea,x,y/2,z,w,y,.58)
@@ -125,7 +125,8 @@ part(g,'round',gold,sin(a)*10,7,-cos(a)*9,1.48,.55,1.48)}
 part(g,'ring',gold,0,6,-7,5,5,4)
 crystal(g,0,2,-7,4,c)
 if(i===5)for(let j=0;j<17;j++)part(g,'box',0xe6a757,20,j,-18,26-j*1.5,1,26-j*1.5)
-if(i===3)for(let j=0;j<45;j++)part(g,'rock','!#ff5920',sin(j*.24)*3+11,.43,j-22,2,.5,2)}
+if(i===3)for(let j=0;j<45;j++){const dx=sin(j*.24)*3+11;part(g,"rock","!#ff5920",dx,height(x+dx,z+j-28)-height(x,z)+.14,j-22,2,.23,2)}
+}
 batch()
 const birds=[]
 for(let i=0;i<9;i++){

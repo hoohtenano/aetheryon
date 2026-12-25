@@ -1,3 +1,4 @@
+geos.cape=capeMesh()
 const classes=['Vanguard','Spellweaver','Shadowblade','Wildwarden'],dyes=[0xb91e37,0x2166a7,0x702caa,0x16836c],hairs=[0xffe7bb,0x432233,0xca622d,0xe1ebff],skins=[0xedaf82,0x975033,0x5d3428]
 function adventurer(dye=red,hair=hairs[0],skin=skins[0],style=1,role=0){
 let g=group(),body=group(g,0,.96),legs=[],arms=[],cloth=group(body,0,.69,.23)
@@ -20,31 +21,43 @@ part(leg,'round',gold,0,-.52,0,.15,.058,.15)
 part(leg,'rock',ink,0,-.91,-.055,.158,.128,.23)
 part(arm,'taper',ink,0,-.31,0,.115,.59,.12)
 part(arm,'rock',gold,0,-.04,0,.246,.2,.28)
-part(arm,'rock',steel,0,.02,0,.24,.19,.29)
+part(arm,'rock',steel,0,.02,0,.259,.198,.31)
 part(arm,'gem',gold,a*.12,.14,0,.079,.22,.105,-a*.49)
 part(arm,'flare',steel,0,-.49,0,.129,.31,.13)
 part(arm,'round',gold,0,-.6,0,.133,.06,.133)
 part(arm,'rock',wood,0,-.71,0,.12,.16,.13)
 part(body,'rock',hair,a*.215,.99,.063,.078,.24,.219)
 part(body,'box',ink,a*.095,.975,-.217,.067,.028,.029)
-part(cloth,'box',gold,a*.377,-.56,.04,.035,1.13,.04,a*.13)
-part(cloth,'box',gold,a*.086,-.37,.078,.027,.23,.035,a*.77)
-part(cloth,'box',gold,a*.086,-.53,.078,.027,.23,.035,-a*.77)}
-part(cloth,'taper',dye,0,-.58,0,.49,1.16,.105)
-part(cloth,'gem',gold,0,-.63,.12,.046,.36,.033)
-let weapon=group(arms[1],0,-.69,0);weapon.rotation.z=.45;weapon.rotation.x=1.03
+part(arm,'gem',gold,a*.117,.021,.29,.083,.132,.052,-a*.48)
+part(arm,'gem','!#94ffff',a*.12,.027,.321,.039,.074,.034,-a*.48)
+part(cloth,'box',gold,a*.248,-1.164,.11,.496,.029,.025,a*.202)
+part(cloth,'box',gold,a*.238,-1.108,.108,.464,.017,.022,a*.202)
+part(cloth,'gem',gold,a*.24,-.43,.113,.027,.296,.021,-a*.38)
+part(cloth,'gem',gold,a*.167,-.745,.145,.022,.23,.018,-a*.64)
+part(body,'gem',hair,a*.17,.93,.202,.072,.223,.095,a*.16)
+part(body,'rock',gold,a*.229,1.18,.16,.065,.048,.064)
+part(body,'gem',ink,a*.095,.969,-.246,.033,.052,.021)
+part(cloth,'box',gold,a*.394,-.56,.068,.032,1.15,.04,a*.176)
+part(cloth,'box',gold,a*.086,-.37,.15,.027,.23,.035,a*.77)
+part(cloth,'box',gold,a*.086,-.53,.15,.027,.23,.035,-a*.77)}
+part(cloth,'cape',dye,0,0,0,1)
+part(cloth,'gem',gold,0,-.63,.17,.046,.36,.033)
+let weapon=group(arms[1],0,-.69,0);weapon.rotation.z=.74;weapon.rotation.x=1.49
 part(weapon,'round',gold,0,-.12,0,.042,.73,.042)
 part(weapon,'box',gold,0,-.24,0,.55,.09,.1)
-let edge=part(weapon,'gem','!#a5ffff',0,-.93,0,.118,.78,.069)
+let edge=part(weapon,'gem','!#a5ffff',0,-1.04,0,.139,.93,.076)
 if(role==0){let shield=part(arms[0],'round',gold,-.13,-.44,0,.38,.12,.38,1.57);part(arms[0],'round',slate,-.21,-.44,0,.32,.1,.32,1.57)}
+if(role===1){part(body,'round',slate,0,1.26,0,.44,.053,.43);part(body,'cone',slate,0,1.55,0,.31,.63,.31,-.19);part(body,'round',gold,0,1.33,0,.291,.043,.291)}
+if(role===3)part(body,'taper',wood,-.28,.48,.29,.14,.9,.12,.29)
+if(role===2)part(body,'rock',ink,0,.86,-.12,.256,.17,.175)
 if(role==1)part(weapon,'ring',gold,0,-1.57,0,.25,.25,.23)
 if(role==2)arms[0].add(weapon.clone())
 if(role==3)part(arms[0],'ring',wood,0,-.65,0,.32,.8,.6,0,0,1.57)
 g.userData={body,arms,legs,cloth,edge};return g}
 function gait(g,t,swing,attack=0,ride=0){
 let {body,arms,legs,cloth}=g.userData
-body.position.y=.96+abs(sin(t))*.065*swing
-body.rotation.y=-attack*.93;cloth.rotation.x=-.24-.4*swing+.1*sin(clock*4)
+body.position.y=.96+.013*sin(clock*2.4)+abs(sin(t))*.065*swing
+body.rotation.y=-attack*.93;cloth.rotation.x=-.24-.4*swing+.057*sin(clock*4);cloth.rotation.z=.065*sin(clock*3.1)+swing*.095*sin(t*.48)
 arms.forEach((arm,i)=>{
 let n=(i?1:-1)*sin(t)*swing
 arm.rotation.x=-n*.49+(i?attack*2.1:0)+ride*.8
@@ -126,4 +139,22 @@ function mantle(g,id,c){
   if(id===6||id===4)for(let s of [-1,1])for(let i=0;i<7;i++){
     part(g,'gem',i%2?c:0x4b4b83,s*(1.5+i*.24),1.33+i*.23,.56,.35,1.24,.19,-s*.65)
   }
+}
+
+// Ribbon with a folded hem and a raised spine for the royal crest.
+function capeMesh(){
+  let geo=new T.BufferGeometry(),pos=[],faces=[],tints=[]
+  for(let j=0;j<=7;j++)for(let i=0;i<=12;i++){
+    let t=j/7,u=i/6-1,n=j*13+i
+    let z=.077+.033*cos(u*PI*4)-.06*u*u
+    pos.push(u*(.295+.207*t),-1.13*t-.105*(1-abs(u))*t,z+.034*t*t)
+    let value=.68+.31*cos(PI*u*4)+t*.11
+    tints.push(value,value,value)
+    if(i*j)faces.push(n-14,n-1,n,n-14,n,n-13)
+  }
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+  geo.setIndex(faces)
+  geo.computeVertexNormals()
+  return geo
 }

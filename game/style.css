@@ -2,3 +2,13 @@
 #toast{top:auto;bottom:142px;font-size:15px}#toast:not(:empty){padding:6px 14px}
 #boss:not(:empty){background:linear-gradient(90deg,transparent,#111827ad,transparent);padding:5px 0}
 #party{background:linear-gradient(90deg,#12223999,transparent);padding:0 12px}
+#sunlight,#grade{position:absolute;inset:0;pointer-events:none}
+#grade{background:radial-gradient(ellipse at 50% 42%,transparent 48%,#19244724 85%,#09163452)}
+#sunlight{background-image:repeating-conic-gradient(from 130deg,transparent 0deg,#ffdf9c28 2deg,transparent 6deg,transparent 13deg,#fff4ae23 14deg,transparent 16deg);background-size:200% 200%;mix-blend-mode:screen}
+#view{filter:contrast(1.055) saturate(1.12)}
+.damage{font:700 31px Georgia;text-shadow:1px 2px 1px #4b1807,0 0 7px #833b00;white-space:nowrap}
+.damage.crit{font-size:37px;color:#ffef61}
+.damage.assist{font:600 16px system-ui;color:#b2fff4;text-shadow:0 2px 4px #101325}
+.tag{font-weight:500;padding:2px 5px;background:linear-gradient(95deg,transparent,#0f1e2b70 22%,#0f1e2b70 78%,transparent)}
+#toast{bottom:auto;top:55%;left:24px;max-width:240px;transform:none;text-align:left}
+#stats,#task{backdrop-filter:blur(3px)}

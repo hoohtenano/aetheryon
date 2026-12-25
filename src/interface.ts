@@ -1,7 +1,18 @@
+// Cache the fixed biome grid so the minimap only paints cells inside its viewport.
+const biomeGrid=[]
+for(let x=-120;x<120;x+=4)for(let z=-132;z<112;z+=4){
+  const color=['#56774d','#245c51','#92b5c1','#883f38','#3d8285','#c19249','#453755'][zone(x,z)]
+  biomeGrid.push({x,z,color})
+}
 function mapDraw(canvas,full=false){
 let ctx=canvas.getContext('2d'),w=canvas.width,s=full?w/242:1.46
+ctx.fillStyle="#183f56";ctx.fillRect(0,0,w,w)
 ctx.save();ctx.translate(w/2,w/2);ctx.scale(s,s);ctx.translate(full?0:-p.x,full?10:-p.z)
-for(let x=-120;x<120;x+=4)for(let z=-132;z<112;z+=4){ctx.fillStyle=['#56774d','#245c51','#92b5c1','#883f38','#3d8285','#c19249','#453755'][zone(x,z)];ctx.fillRect(x,z,4.5,4.5)}
+const extent=w/(2*s)+5
+for(const cell of biomeGrid){
+  if(!full&&(abs(cell.x-p.x)>extent||abs(cell.z-p.z)>extent))continue
+  ctx.fillStyle=cell.color;ctx.fillRect(cell.x,cell.z,4.5,4.5)
+}
 ctx.fillStyle='#2595c0';ctx.fillRect(-49,28,99,12)
 ctx.strokeStyle='#edc488';ctx.lineWidth=2.2
 ctx.beginPath();ctx.moveTo(0,-105);for(let i=-104;i<=92;i++)ctx.lineTo(road(i),i)
@@ -29,7 +40,7 @@ for(let [k,options] of Object.entries({style:['Crop','High tail'],hair:['Wheat',
 html+='<hr>'+btn('Enter Eldoria',()=>{syncHero();panel('');save()})+go('Controls','controls')}
 if(m==='pause')html='<h2>Wayfarer’s rest</h2>'+go('Resume','')+go('Atlas','map')+go('Gear','gear')+go('Guild','guild')+go('Controls','controls')+btn('Save',()=>{save();panel('');notify('Chronicle saved')})+btn('Load',loadGame)+'<hr>Rendering<br>'+['Low','Medium','High','Ultra'].map((n,i)=>btn(n,()=>{quality=i;resize();panel(m)},quality===i)).join('')+btn(muted?'Enable sound':'Mute',()=>{muted=!muted;panel(m)})
 if(m==='controls')html='<h2>Field guide</h2>WASD move · Shift sprint · Alt walk · Space jump<br>Drag mouse to orbit · Wheel zoom · Q evade · H ride<br>Left click attack · Hold right guard · Tab target<br>1–5 class arts · F drink tonic · E talk or gather<br>M atlas · I gear · C talents · G guild · J journal · Esc pause<p>Approach Sera past the bridge. Invite two AI heroes at the guild. Gather crystals, herbs and timber. Fight near your target. Evade the red circles. Arts 4 and 5 awaken at levels 2 and 3.</p>'+go('Back',back)
-if(m==='map')html='<h2>Atlas of the sundering</h2><canvas id=atlas width=540 height=540></canvas>Click to set a beacon · Travel to discovered shrines<br>'+p.visited.map(i=>btn(sites[i][0],()=>{p.x=sites[i][1];p.z=sites[i][2]+7;alt=vy=0;angle=0;panel('')})).join('')
+if(m==='map')html='<h2>Atlas of the sundering</h2><canvas id=atlas width=540 height=540></canvas>Click to set a beacon · Travel to discovered shrines<br>'+p.visited.map(i=>btn(sites[i][0],()=>{p.x=sites[i][1];p.z=sites[i][2]+7;alt=vy=roll=0;resetView();panel('')})).join('')
 if(m==='sera')html='<h2>Sera, keeper of names</h2>“The stars fell like rain. Each took a name with it. Defeat the five wardens and carry their fragments north through the castle. Call the Dawn Guild before you face Azrakar.”<p>'+btn('Accept · The lost constellation',()=>{p.story=true;panel('');save();notify('Hunt the five wardens   ·   M for atlas')})+'</p>'
 if(m==='journal')html='<h2>The lost constellation</h2>'+(p.story?'Reclaim the stars, then ride north to the Abyss.':'Speak to Sera at the south gate.')+sites.slice(1).map(([n],i)=>'<p>'+(p.fallen.includes(i+1)?'✓':'◇')+' '+n+'　·　'+bosses[i+1]+'</p>').join('')+'<hr>Hunt · '+p.kills+' fallen　|　Explorer · '+p.visited.length+'/7 shrines　|　Chests · '+p.taken.filter(k=>things.some(o=>o.key===k&&o.name==='Reliquary')).length+'/7'
 if(m==='guild')html='<h2>Dawn Guild</h2>Local AI adventurers · choose two allies'+allies.filter(a=>!a.civil).sort((a,b)=>b.score-a.score).map(a=>'<div>'+btn(a.joined?'Release':'Invite',()=>{if(a.joined)p.party=p.party.filter(n=>n!==a.name);else if(p.party.length<2){p.party.push(a.name);a.x=p.x+2;a.z=p.z+2}a.joined=p.party.includes(a.name);panel(m);save()})+a.name+' · '+classes[a.i%4]+' · Lv '+(a.i+2)+' · '+a.score+' kills</div>').join('')

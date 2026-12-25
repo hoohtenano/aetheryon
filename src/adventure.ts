@@ -1,5 +1,5 @@
 const saveKey='aetheryon-v1',fresh=()=>({name:'Liora',role:0,hair:0,skin:0,dye:0,style:1,x:-5,z:58,hp:120,mp:100,energy:100,xp:0,level:1,gold:15,ore:0,herbs:1,wood:0,cores:0,potions:3,blade:0,armor:0,skill:0,story:false,kills:0,party:[],visited:[],fallen:[],taken:[],bag:[],equipped:0,event:0,contracts:[],sequence:0,vault:false})
-let p=fresh(),hero=adventurer(),mount=steed(),mounted=false,ride=0,clock=0,angle=.15,pitch=.205,zoom=7.4,vy=0,alt=0,attackTime=0,roll=0,shake=0,chain=0,block=false,aim=null,region=0,mode='start',focus=null,mark=null,eventTime=0,nextEvent=38,flash=0
+let p=fresh(),hero=adventurer(),mount=steed(),mounted=false,ride=0,clock=0,angle=.055,pitch=.09,zoom=5.1,vy=0,alt=0,attackTime=0,roll=0,shake=0,chain=0,block=false,aim=null,region=0,mode='start',focus=null,mark=null,eventTime=0,nextEvent=38,flash=0
 const keys=new Set<string>(),cool=[0,0,0,0,0,0],partyNames=['Ysol','Brann','Mira','Eiren','Kaio','Oriel'],allies=[],enemies=[],things=[],fx=[],numbers=[]
 const powers=[['Cleave','Bulwark','Charge','Sunfall','Oath'],['Flare','Frost','Storm','Meteor','Nova'],['Twin cut','Vanish','Lunge','Venom','Eclipse'],['Longshot','Bloom','Briar','Volley','Moonfang']]
 const bosses=['','Thalrion','Nytheris','Vaelgor','Orison','The Gilded Maw','Azrakar']
@@ -14,11 +14,20 @@ for(let a of allies)a.joined=p.party.includes(a.name)
 for(let o of things)if(o.once)o.g.visible=!p.taken.includes(o.key)}
 function save(){try{localStorage.setItem(saveKey,JSON.stringify(p))}catch{notify('Storage unavailable')}}
 function loadGame(){let value=localStorage.getItem(saveKey);if(!value)return
-p=JSON.parse(value);mounted=false;ride=alt=vy=0;angle=0;aim=null;syncHero();panel('');notify('Chronicle restored')}
+p=JSON.parse(value);mounted=false;ride=alt=vy=0;attackTime=guard=roll=eventTime=0;nextEvent=38;cool.fill(0)
+closeRift()
+for(const e of enemies){Object.assign(e,e.home);e.wind=e.stun=e.recoil=0;e.timer=1;if(!e.event&&!e.boss)e.hp=e.max}
+for(const h of hazards){h.left=0;h.ring.visible=false}
+for(const n of numbers)n.el.remove()
+numbers.length=0
+for(const f of fx)f.t=0
+for(const f of flashPool)f.life=0
+resetView();syncHero();panel('');notify('Chronicle restored')}
 function label(){let el=document.createElement('div');el.className='tag';$('labels').append(el);return el}
 function project(el,pos,dy){
 let v=pos.clone();v.y+=dy;v.project(camera)
 el.hidden=abs(v.x)>1||abs(v.y)>1||v.z>1||v.z<0
+if(el.classList.contains("tag")&&(abs(v.x)>.89||v.x>.6&&v.y>.05))el.hidden=true
 if(!el.hidden)el.style.transform='translate('+floor((1+v.x)*innerWidth*.5)+'px,'+floor((1-v.y)*innerHeight*.5)+'px) translate(-50%,-100%)'}
 function foe(x,z,id,boss=false,event=false){
 let g=warden(id,boss),hp=boss?310+id*55:49+id*9
@@ -29,7 +38,7 @@ let [,x,z]=sites[i];foe(x,z,i,true)
 foe(x+8,z+6,i);foe(x-9,z+7,i)}
 for(let [x,z] of [[1,51],[-7,47],[-28,8],[29,8],[56,40],[8,-42]])foe(x,z,0)
 function companion(name,x,z,i,civil=false){
-let g=adventurer(dyes[i%4],hairs[i%4],skins[i%3],i%2,i%4)
+let g=adventurer([0x293e69,0x147498,0x783e82,0x297556][i%4],hairs[(i+2)%4],skins[i%3],i%2,i%4)
 allies.push({name,x,z,g,home:{x,z},i,el:label(),civil,joined:false,timer:0,hp:100,score:0,path:0})}
 partyNames.forEach((n,i)=>companion(n,[-2,2,-3,3,1,-2][i],[14,11,6,7,23,42][i],i))
 for(let i=0;i<10;i++)companion(i%3?'Citizen':'Guard',i%2?-5:5,rand(20)-3,i,true)
@@ -75,14 +84,15 @@ function burst(x,y,z,c,n=15){
 for(let i=0;i<n;i++){
 let b=fx.find(o=>o.t<=0)
 if(!b){b={m:part(scene,'gem',glow,0,0,0,.1)};b.m.material=b.m.material.clone();fx.push(b)}
-b.t=.35+rand(.42);b.m.visible=true;b.m.material.color.set(c);b.m.position.set(x,y,z);b.v=V(rand(10)-5,rand(8),rand(10)-5)}}
+b.t=.35+rand(.42);b.m.visible=false;b.m.material.color.set(c);b.m.position.set(x,y,z);b.v=V(rand(10)-5,rand(8),rand(10)-5)}}
 function hit(e,d,heroHit=true){
 if(e.hp<=0)return
 let crit=rand()<.17;d=Math.round(d*(crit?1.8:1));e.hp-=d
-if(heroHit){tone(182,.23,'triangle',.16,36);shake=.087;burst(e.x,ground(e.x,e.z)+1,e.z,crit?gold:0x66ffff)}
-let el=label();el.className='damage';el.textContent=d+(crit?' ✦':'');numbers.push({el,v:e.g.position.clone(),t:.85})
+if(heroHit){impact(e,crit);tone(182,.23,'triangle',.16,36);shake=.05;burst(e.x,ground(e.x,e.z)+1,e.z,crit?gold:0x66ffff)}
+let el=label();el.className=heroHit?(crit?"damage crit":"damage"):"damage assist";el.textContent=d+(crit?' ✦':'');numbers.push({el,v:e.g.position.clone().add(V(0,e.boss?1.58:0,0)),t:.85})
 if(e.hp>0)return
 if(aim===e)aim=null
+if(e.warning)e.warning.visible=false
 e.wind=0;e.dead=30;e.ring.visible=false;e.g.visible=false;e.el.hidden=true
 if(distance(e)>32&&!heroHit)return
 p.kills++;p.cores++;earn(e.boss?200:40,e.boss?72:9)
@@ -119,7 +129,7 @@ hit(a,([19,17,13,15][p.role]+p.blade*4+p.level*2+p.skill*3+p.equipped*5)*(k?1.4+
 // Sun arcs follow the attack direction, with the brightest ridge at the cutting edge.
 const arcs=[]
 for(let i=0;i<3;i++){
-  const arc=new T.Mesh(new T.TorusGeometry(1,.016+i*.014,6,48,4.6),
+  const arc=new T.Mesh(new T.TorusGeometry(1,.014+i*.011,6,48,4.6),
     new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
   scene.add(arc)
   arcs.push(arc)
@@ -132,7 +142,7 @@ function animateStrike(){
     a.material.opacity=attackTime*2.1
     a.position.copy(hero.position).add(V(-sin(hero.rotation.y),1.14,-cos(hero.rotation.y)))
     a.rotation.set(1.34+i*.24,attackTime,attackTime*10+i*.75)
-    a.scale.setScalar(3.5-attackTime*5+i*.16)
+    a.scale.setScalar(2.99-attackTime*4.6+i*.13)
   }
 }
 
