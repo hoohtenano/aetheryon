@@ -1,5 +1,5 @@
-const saveKey='aetheryon-v1',fresh=()=>({name:'Liora',role:0,hair:0,skin:0,dye:0,style:1,x:0,z:70,hp:120,mp:100,energy:100,xp:0,level:1,gold:15,ore:0,herbs:1,wood:0,cores:0,potions:3,blade:0,armor:0,skill:0,story:false,kills:0,party:[],visited:[],fallen:[],taken:[],bag:[],equipped:0,event:0})
-let p=fresh(),hero=adventurer(),mount=steed(),mounted=false,ride=0,clock=0,angle=0,pitch=.19,zoom=5.25,vy=0,alt=0,attackTime=0,roll=0,shake=0,chain=0,block=false,aim=null,region=0,mode='start',focus=null,mark=null,eventTime=0,nextEvent=38,flash=0
+const saveKey='aetheryon-v1',fresh=()=>({name:'Liora',role:0,hair:0,skin:0,dye:0,style:1,x:-5,z:58,hp:120,mp:100,energy:100,xp:0,level:1,gold:15,ore:0,herbs:1,wood:0,cores:0,potions:3,blade:0,armor:0,skill:0,story:false,kills:0,party:[],visited:[],fallen:[],taken:[],bag:[],equipped:0,event:0,contracts:[],sequence:0,vault:false})
+let p=fresh(),hero=adventurer(),mount=steed(),mounted=false,ride=0,clock=0,angle=.15,pitch=.205,zoom=7.4,vy=0,alt=0,attackTime=0,roll=0,shake=0,chain=0,block=false,aim=null,region=0,mode='start',focus=null,mark=null,eventTime=0,nextEvent=38,flash=0
 const keys=new Set        (),cool=[0,0,0,0,0,0],partyNames=['Ysol','Brann','Mira','Eiren','Kaio','Oriel'],allies=[],enemies=[],things=[],fx=[],numbers=[]
 const powers=[['Cleave','Bulwark','Charge','Sunfall','Oath'],['Flare','Frost','Storm','Meteor','Nova'],['Twin cut','Vanish','Lunge','Venom','Eclipse'],['Longshot','Bloom','Briar','Volley','Moonfang']]
 const bosses=['','Thalrion','Nytheris','Vaelgor','Orison','The Gilded Maw','Azrakar']
@@ -31,13 +31,13 @@ for(let [x,z] of [[1,51],[-7,47],[-28,8],[29,8],[56,40],[8,-42]])foe(x,z,0)
 function companion(name,x,z,i,civil=false){
 let g=adventurer(dyes[i%4],hairs[i%4],skins[i%3],i%2,i%4)
 allies.push({name,x,z,g,home:{x,z},i,el:label(),civil,joined:false,timer:0,hp:100,score:0,path:0})}
-partyNames.forEach((n,i)=>companion(n,[-2,2,-3,3,1,-2][i],[14,11,6,7,23,60][i],i))
+partyNames.forEach((n,i)=>companion(n,[-2,2,-3,3,1,-2][i],[14,11,6,7,23,42][i],i))
 for(let i=0;i<10;i++)companion(i%3?'Citizen':'Guard',i%2?-5:5,rand(20)-3,i,true)
 const stable=steed();stable.position.set(-3.4,1,13);stable.rotation.y=1.2
 function object(name,x,z,g,once=false){
 g.position.set(x,ground(x,z),z)
 things.push({x,z,name,g,key:x+','+z,once,el:label()})}
-object('Sera · Archivist',1.65,16,adventurer(0x027d85,0xffffff))
+object('Sera · Archivist',1.65,16,adventurer(0x027d85,0xffffff));things[0].g.rotation.y=PI
 object('Forge',3.58,9,adventurer(wood))
 object('Apothecary',-3.58,9,adventurer(0x628f4a))
 for(let i=0;i<7;i++){
@@ -65,7 +65,7 @@ if(n%4===0){tone(f*.5,3,'triangle',.055);tone(f*1.5,2,'sine',.026)}
 tone(f*r,1.8,'sine',.043)
 if(boss)tone(90,.32,'triangle',.11,31)}
 let notice=0
-function notify(s){$('toast').textContent=s;notice=3}
+function notify(s){$('toast').textContent=s;notice=2.15}
 function earn(xp,gold){
 p.xp+=xp;p.gold+=gold
 while(p.xp>=80*p.level){p.xp-=80*p.level;p.level++;p.hp=hpMax();p.mp=100
@@ -82,6 +82,7 @@ let crit=rand()<.17;d=Math.round(d*(crit?1.8:1));e.hp-=d
 if(heroHit){tone(182,.23,'triangle',.16,36);shake=.087;burst(e.x,ground(e.x,e.z)+1,e.z,crit?gold:0x66ffff)}
 let el=label();el.className='damage';el.textContent=d+(crit?' ✦':'');numbers.push({el,v:e.g.position.clone(),t:.85})
 if(e.hp>0)return
+if(aim===e)aim=null
 e.wind=0;e.dead=30;e.ring.visible=false;e.g.visible=false;e.el.hidden=true
 if(distance(e)>32&&!heroHit)return
 p.kills++;p.cores++;earn(e.boss?200:40,e.boss?72:9)
@@ -101,7 +102,7 @@ p.mp-=cost;cool[k]=k?2+k*.94:[.39,.59,.26,.51][p.role]
 attackTime=.4;chain=(chain+1)%3
 let ranged=p.role%2||k>0,range=ranged?23:5.7
 let targets=enemies.filter(e=>e.hp>0&&distance(e)<range&&(!e.boss||p.story&&(e.id!=6||fragments()===5))).sort((a,b)=>distance(a)-distance(b))
-let e=targets.includes(aim)?aim:targets[0]
+let e=targets.includes(aim)?aim:targets.find(t=>t.boss)||targets[0]
 if(k===2){guard=3;if(p.role==3)p.hp=min(hpMax(),p.hp+35)}
 tone(k?480:122,.31,'triangle',.078,k?1040:48)
 let c=[0xffd448,0x5afcff,0xdc74ff,0x9cff63][p.role]
@@ -114,3 +115,96 @@ for(let j=0;j<32;j++)burst(p.x+v.x*j/32,hero.position.y+1+(v.y+(e.boss?2:0))*j/3
 for(let a of targets)if(a===e||k>=4&&distance(a,e)<10||k===1&&distance(a,e)<5){
 if(k===3||p.role==1&&k===2)a.stun=.8
 hit(a,([19,17,13,15][p.role]+p.blade*4+p.level*2+p.skill*3+p.equipped*5)*(k?1.4+k*.36:chain?1:1.6))}}
+
+// Sun arcs follow the attack direction, with the brightest ridge at the cutting edge.
+const arcs=[]
+for(let i=0;i<3;i++){
+  const arc=new T.Mesh(new T.TorusGeometry(1,.016+i*.014,6,48,4.6),
+    new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+  scene.add(arc)
+  arcs.push(arc)
+}
+function animateStrike(){
+  for(let [i,a] of arcs.entries()){
+    a.visible=attackTime>0
+    if(!a.visible)continue
+    a.material.color.set([0xffbd31,0x36dfff,0xff65ef,0x56ffb2][p.role])
+    a.material.opacity=attackTime*2.1
+    a.position.copy(hero.position).add(V(-sin(hero.rotation.y),1.14,-cos(hero.rotation.y)))
+    a.rotation.set(1.34+i*.24,attackTime,attackTime*10+i*.75)
+    a.scale.setScalar(3.5-attackTime*5+i*.16)
+  }
+}
+
+const seals=['Dawn','Noon','Dusk']
+for(let i=0;i<3;i++){
+  let g=group()
+  part(g,'taper',wood,0,1,0,.65,2,.65)
+  crystal(g,0,2,0,1,[0xff9046,0xffdd72,0x906ac5][i])
+  object(seals[i],78+i*6,46,g)
+}
+const hazard=part(scene,'ring','!#ff432b',70,1,69,4,4,1,0,PI/2)
+let trapTimer=0
+function sunVault(dt){
+  let inside=hypot(p.x-70,p.z-69)<13
+  hazard.visible=inside&&!p.fallen.includes(5)
+  if(!hazard.visible)return
+  trapTimer+=dt
+  let radius=trapTimer*3.5
+  hazard.position.y=ground(70,69)+.32
+  hazard.scale.set(radius,radius,1.7)
+  if(abs(hypot(p.x-70,p.z-69)-radius)<.3&&roll<=0&&alt<.35&&guard<=0){
+    p.hp-=dt*82
+    shake=.14
+  }
+  if(radius>13)trapTimer=0
+}
+function activateSeal(o){
+  if(p.vault){notify('Sun cache already opened');return}
+  let i=seals.indexOf(o.name)
+  if(i!==(p.sequence||0)){p.sequence=0;notify('The stones dim. Follow the sun from its rising.');return}
+  p.sequence=i+1
+  burst(o.x,o.g.position.y+2,o.z,gold,35)
+  tone(390+i*170,.67)
+  if(i<2){notify('Sun cipher  ·  '+(i+1)+' / 3');return}
+  p.vault=true;p.bag.push(4);earn(140,70);save()
+  notify('Sun cache  ·  Legendary sky steel')
+}
+function contracts(){
+  const quests=[
+    ['Clear the roads',p.kills,5,42],
+    ['Survey the realms',p.visited.length,7,120],
+    ['Sun cipher · east of the desert road',p.vault?3:p.sequence||0,3,52],
+    ['Recover lost caches',things.filter(o=>o.name==='Reliquary'&&p.taken.includes(o.key)).length,3,72],
+    ['For the apothecary',p.taken.length,5,35]
+  ]
+  const root=$('contracts')
+  for(let [idx,[title,n,total,reward]] of quests.entries()){
+    let el=document.createElement('button')
+    let done=p.contracts?.includes(idx)
+    el.textContent=title+' · '+(done?'Complete':n>=total?'Claim '+reward+' gold':n+' / '+total)
+    el.disabled=done||n<total
+    el.onclick=()=>{
+      p.contracts??=[]
+      p.contracts.push(idx)
+      earn(reward,reward)
+      save()
+      panel('journal')
+    }
+    root.append(el)
+  }
+}
+
+function patrol(a,dt){
+  if(a.i<2||a.civil)return null
+  const itinerary=[
+    {x:0,z:8},{x:0,z:24},{x:0,z:41},{x:0,z:24},{x:-3,z:9},
+    {x:-28,z:8},{x:-62,z:8},{x:-30,z:8},{x:4,z:9}
+  ]
+  let point=itinerary[a.path]
+  if(distance(a,point)<1){
+    a.path=(a.path+1)%itinerary.length
+    if(a.path===0)a.score++
+  }
+  return point
+}

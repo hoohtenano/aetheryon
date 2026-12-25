@@ -1,6 +1,7 @@
 function interact(){
 if(!focus)return
 let o=focus
+if(seals.includes(o.name))return activateSeal(o)
 if(!o.once){panel(o.name.startsWith('Sera')?'sera':o.name);return}
 o.g.visible=false;p.taken.push(o.key)
 if(o.name==='Reliquary'){earn(45,40);p.bag.push(3)}else p[{Ore:'ore',Herb:'herbs',Timber:'wood'}[o.name]]++
@@ -78,6 +79,7 @@ target={x:p.x+i*2.3*cos(angle)-sin(angle)*1.7,z:p.z-i*2.3*sin(angle)-cos(angle)*
 if(near>34){a.x=target.x;a.z=target.z}}
 else{target={x:a.home.x+sin(clock*.38+a.i)*1.7,z:a.home.z+cos(clock*.27+a.i)*4.3}}
 if(!a.civil){
+if(!a.joined)target=patrol(a,dt)||target
 let e=enemies.filter(e=>e.hp>0&&distance(e,a)<(a.joined?15:6)&&(!e.boss||a.joined&&p.story&&distance(e)<16&&(e.id!=6||fragments()===5))).sort((e,f)=>distance(e,a)-distance(f,a))[0]
 if(e){
 target=e
@@ -93,7 +95,7 @@ a.g.position.set(a.x,max(ground(a.x,a.z),-.95),a.z)
 a.g.visible=near<43
 if(a.g.visible)gait(a.g,clock*8+a.i,+run,attack)
 a.el.hidden=true
-if(!a.civil&&near<13){a.el.textContent=a.name+' · AI '+(2+a.i);project(a.el,a.g.position,2.37)}}
+if(!a.civil&&near<10){a.el.textContent=a.name+' · AI '+(2+a.i);project(a.el,a.g.position,2.37)}}
 let boss=null
 for(let e of enemies){
 let l=distance(e)
@@ -119,7 +121,7 @@ else if(l>r*.51)chase(e,p,dt*(rage?3.9:2.56))}
 else if(distance(e,e.home)>.6)chase(e,e.home,dt*2)}
 e.g.position.set(e.x,ground(e.x,e.z)+.09*sin(clock*3),e.z)
 e.g.rotation.x=e.wind>0?-.22:0
-if(l<16&&!e.boss){e.el.innerHTML=(aim===e?'◆ ':'')+e.name+meter(e.hp/e.max,'#ff7058');project(e.el,e.g.position,2.46)}}
+if(l<12&&!e.boss){e.el.innerHTML=(aim===e?'◆ ':'')+e.name+meter(e.hp/e.max,'#ff7058');project(e.el,e.g.position,2.46)}}
 if(p.hp<=0){p.hp=hpMax();p.x=0;p.z=19;angle=0;p.gold=max(0,p.gold-5);notify('Rescued by the guild   ·   −5 gold')}
 soundtrack(dt,boss)
 return boss}
@@ -132,7 +134,7 @@ if(!o.g.visible)continue
 let l=distance(o)
 if(l<3.4&&(!focus||l<distance(focus)))focus=o
 if(l<(o.once?7:20)){
-o.el.textContent=(o.name.startsWith('Sera')?'✦ ':'◇ ')+o.name;project(o.el,o.g.position,o.once?2:2.73)}}
+o.el.textContent=(o.name.startsWith('Sera')?'✦ ':'◇ ')+o.name;project(o.el,o.g.position,o.once?1.8:o.name.startsWith("Sera")?2.8:3.8)}}
 $('prompt').hidden=!focus
 if(focus)$('prompt').textContent='E　'+focus.name
 $('stats').innerHTML='<b>✦ '+p.name+'</b>　<small>LV '+p.level+'　'+classes[p.role]+'</small>'+meter(p.hp/hpMax(),'#ed5549')+meter(p.mp/100,'#50caff')+meter(p.energy/100,'#a4da62')
@@ -144,14 +146,16 @@ $('boss').innerHTML=boss?boss.name+(boss.id===6&&fragments()<5?' · Sealed':!p.s
 $('bar').innerHTML=['✧','◈','ϟ','✷','✵'].map((s,i)=>'<div><span>'+powers[p.role][i]+'</span>'+(i-1>p.level?'×':cool[i+1]>0?Math.ceil(cool[i+1]):s)+'<small>'+(i+1)+'</small></div>').join('')
 mapDraw($('mini'))}
 let last=performance.now(),tick=0,auto=0
-function frame(now){
+function advance(now){
 let dt=min(.075,(now-last)/1000);last=now
-if(mode&&mode!=='start'&&mode!=='create'){requestAnimationFrame(frame);return}
+if(mode&&mode!=='start'&&mode!=='create'){return}
 clock+=dt;let boss=null
+windTime.value=clock
+atmosphere(dt)
 if(!mode){
 attackTime=max(0,attackTime-dt);roll-=dt;guard-=dt;notice-=dt;if(notice<=0)$('toast').textContent=''
 cool.forEach((v,i)=>cool[i]=max(0,v-dt))
-move(dt);boss=simulate(dt)
+move(dt);sunVault(dt);boss=simulate(dt)
 if((auto+=dt)>12){save();auto=0}}
 else{hero.position.set(p.x,ground(p.x,p.z),p.z);mount.visible=false;allies.forEach(a=>a.g.position.set(a.x,ground(a.x,a.z),a.z))}
 let center=hero.position.clone().add(V(0,1.38+.19*ride,0)),dir=V(sin(angle)*cos(pitch),sin(pitch),cos(angle)*cos(pitch))
@@ -159,17 +163,42 @@ let len=zoom+ride*1.6
 for(let d=.6;d<len;d+=.28){let pt=center.clone().addScaledVector(dir,d);if(pt.y<ground(pt.x,pt.z)+.3||blocked(pt.x,pt.z,pt.y)){len=d;break}}
 camera.position.copy(center).addScaledVector(dir,len)
 camera.position.x+=rand(shake);shake*=.76
-camera.lookAt(center.clone().addScaledVector(dir,-3).add(V(0,.44,0)))
+camera.lookAt(center.clone().add(V(cos(angle)*2.45,0,-sin(angle)*2.45)).addScaledVector(dir,-3).add(V(0,.44,0)))
 camera.updateMatrixWorld()
+birds.forEach((b,i)=>{b.position.set(-14+i*1.87+sin(clock*.24)*12,26+sin(i*6.9)*1.3+sin(clock+i),-6-i*1.2);b.children.forEach((w,j)=>w.rotation.z=(j?1:-1)*(1.45+.43*sin(clock*4+i)))})
+pollen.position.copy(hero.position);pollen.position.y+=sin(clock);pollen.rotation.y=clock*.05
 sky.position.copy(camera.position)
 sun.target.position.copy(hero.position);sun.position.copy(hero.position).add(V(-40,54,24))
 let day=clamp(.84+.55*cos(clock*.016),.3,1);sky.material.uniforms.day.value=day;sun.intensity=2*day;hemi.intensity=1.7*day
-scene.fog.color.copy(C(0xffe6ce)).multiplyScalar(day)
+scene.fog.color.copy(C(0xd8e5ff)).multiplyScalar(day)
 for(let [m,y] of falls){m.position.y-=dt*13;if(m.position.y<0)m.position.y=y}
 water.position.y=-.15+sin(clock*2)*.04
 for(let b of tiles)b.visible=b.boundingSphere.center.distanceTo(hero.position)<b.userData.range+b.boundingSphere.radius
 for(let f of fx)if(f.t>0){f.t-=dt;f.m.visible=f.t>0;f.m.position.addScaledVector(f.v,dt);f.v.y-=dt*16;f.m.scale.set(.09,.45,.09).multiplyScalar(f.t)}
 for(let i=numbers.length-1;i>=0;i--){let n=numbers[i];n.t-=dt;project(n.el,n.v,3-n.t);if(n.t<0){n.el.remove();numbers.splice(i,1)}}
 if(!mode&&(tick-=dt)<=0){hud(boss);tick=.08}
-renderer.render(scene,camera);requestAnimationFrame(frame)}
+animateStrike()
+drawActors([hero,mount,stable,...allies.map(a=>a.g),...enemies.map(e=>e.g),...things.filter(o=>!o.once).map(o=>o.g),...birds])
+}
+function frame(now){advance(now);if(!mode||mode==="start"||mode==="create")renderer.render(scene,camera);requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
+
+const weatherCloud=new T.BufferGeometry()
+let drops=[]
+for(let i=0;i<1000;i++)drops.push(rand(36)-18,rand(24)-8,rand(36)-18)
+weatherCloud.setAttribute('position',new T.Float32BufferAttribute(drops,3))
+let weather=new T.Points(weatherCloud,new T.PointsMaterial({color:0xffffff,size:.09,transparent:true,opacity:.72}))
+scene.add(weather)
+function atmosphere(dt){
+  let snow=region===2,ash=region===3
+  weather.visible=snow||ash||sin(clock*.11)<-.72
+  if(!weather.visible)return
+  weather.material.color.set(ash?0xff9140:snow?0xffffff:0x88baff)
+  weather.position.copy(hero.position)
+  let attr=weatherCloud.attributes.position
+  for(let i=0;i<attr.count;i++){
+    let y=attr.getY(i)-dt*(ash?-2:snow?2.4:17)
+    attr.setY(i,y<-7?14:y>15?-6:y)
+  }
+  attr.needsUpdate=true
+}
