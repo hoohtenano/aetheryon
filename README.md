@@ -1,6 +1,6 @@
 # AETHERYON — Realms of the Shattered Sky
 
-[![Make.fun open world bounty](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
+[![Make.fun open world bounty](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000) ![Make.fun rank](https://make.fun/badge/best-open-world-game-20261224-0000/hoohtenano/aetheryon/rank.svg) ![Make.fun reward](https://make.fun/badge/best-open-world-game-20261224-0000/hoohtenano/aetheryon/reward.svg)
 
 An offline, single-player 3D action RPG. The Dawn Guild is simulated locally. All its adventurers are AI. The game never connects to a server.
 
