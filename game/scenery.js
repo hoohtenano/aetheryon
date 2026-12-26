@@ -11,7 +11,7 @@ function meadow(){
   let material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   material.onBeforeCompile=windShader
   let cells=new Map()
-  for(let n=0;n<8300;n++){
+  for(let n=0;n<14600;n++){
     const x=n<680?rand(24)-14:rand(170)-86,z=n<680?50+rand(15):rand(167)-86
     let id=zone(x,z)
     if(id===2||id===5||id===3||id===6||abs(x-road(z))<2.3||abs(z-8)<2.1||abs(z-34)<6||abs(x)<18&&z<23&&z>-19||abs(abs(x)-61)<2||hypot(x+5,z-58)<.88)continue
@@ -58,10 +58,16 @@ for(let i=0;i<140;i++){
 }
 for(const {x,z,s,base} of forest){
   const id=zone(x,z)
+  for(let j=0;j<6;j++){
+    const a=j*2.4+x,r=.66+j*.19
+    const px=x+cos(a)*r,pz=z+sin(a)*r
+    if(id!==2)part(land,'fern',j%2?0x608437:0x427445,px,height(px,pz)+.13,pz,.51,.63,.49,0,0,a)
+    if(j%2===0)part(land,'crag',id===2?0x889db5:0x646550,px,height(px,pz)-.08,pz,.54,.34,.52,0,0,a)
+  }
   if(id===2){
     for(let j=0;j<3;j++){
       let w=s*(.278-j*.044)
-      part(land,'cone',0x345570,x,base+s*(.30+j*.16),z,w,s*.45,w)
+      part(land,'spruce',0x345570,x,base+s*(.30+j*.16),z,w,s*.45,w)
     }
   }else if(id===1||id===0){
     for(let j=0;j<4;j++){
@@ -82,6 +88,15 @@ for(let i=0;i<125;i++){
   let x=i<60?rand(6)-3:rand(120)-60,z=i<60?45+rand(18):8+rand(3)-1.5
   if(i<60)x+=road(z)
   part(land,'rock',0xa27a52,x,height(x,z)+.015,z,.055+rand(.11),.028,.057)
+}
+for(let i=0;i<100;i++){
+  const a=i*2.4,x=sin(a)*144,z=cos(a)*151,h=14+29*abs(cos(6*a))
+  part(land,'crag',0x52627a,x,2,z,22,h,24,0,0,a)
+  if(h>30)part(land,'crag',0xd2dfed,x+.082*h,h*.79,z,12,h*.29,13,0,0,a)
+}
+for(let i=0;i<32;i++){
+  const x=-61+i*.93,z=30.2+sin(i*2)
+  part(land,'crag',0x58646c,x,8,z,2,8+2*cos(i),1.36,0,0,i)
 }
 batch()
 seed=detailSeed

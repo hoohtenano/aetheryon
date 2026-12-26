@@ -6,6 +6,19 @@ part(g,'round',gold,x,y,z,.045*s,3*s,.045*s)
 part(g,'gem',gold,x,y+1.6*s,z,.135*s,.31*s,.135*s)
 part(g,'box',red,x+.83*s,y+.82*s,z,1.7*s,.82*s,.07*s,.12)
 part(g,'gem',gold,x+.62*s,y+.8*s,z+.05*s,.22*s,.32*s,.06*s)}
+function lancet(parent,x,y,z,r){
+  const g=group(parent,x,y,z)
+  g.scale.setScalar(r)
+  for(const side of [-1,1]){
+    part(g,'taper',stone,side*.52,-.64,0,.081,1.34,.081)
+    part(g,'round',gold,side*.52,0,0,.117,.098,.118)
+    for(let j=0;j<6;j++){
+      const a=(j+.5)*.19
+      part(g,'box',j===5?gold:stone,side*(.92*cos(a)-.4),.92*sin(a),0,.137,.195,.174,side*a)
+    }
+  }
+  part(g,'gem',gold,0,.9,0,.094,.19,.1)
+}
 function spire(x,z,h,r){
 let g=group(land,x,1,z)
 wall(x,z,1.7*r,1.7*r,h)
@@ -13,6 +26,7 @@ part(g,'round',stone,0,h/2,0,r,h,r)
 for(let y of [.5,h*.56,h-.5,h])part(g,'round',0xbf9774,0,y,0,r*1.16,.35,r*1.16)
 for(let i=0;i<10;i++){
 let b=group(g);b.rotation.y=i*.6283
+lancet(b,0,h*.844,r+.103,.59)
 part(b,'box',slate,0,h*.76,r,.49,h*.22,.13)
 part(b,'box',glow,0,h*.76,r+.08,.13,h*.16,.05)
 part(b,'box',stone,0,h+.24,r,.65,.7,.45)}
@@ -31,6 +45,16 @@ spire(sign*4,-10,12,2.25);spire(sign*16,-12,10,2)
 spire(sign*10,20,7,1.75)
 for(let i=0;i<6;i++)part(land,'box',0xb5a694,sign*(4+i*2.1),2.4,21,2.1,3,1.3)
 wall(sign*9,21,12,1.3,4)}
+lancet(land,0,5.52,-9.32,3.43)
+for(const a of [-1,1]){
+  for(let j=0;j<4;j++){
+    const x=a*(5.1+2.72*j)
+    part(land,'taper',stone,x,5,-10.22,.38,8,.39)
+    part(land,'round',gold,x,8.76,-10.22,.41,.26,.42)
+    part(land,'box',red,x,6.4,-9.825,1.04,4.31,.09)
+    part(land,'gem',gold,x,6.6,-9.75,.32,1.17,.06)
+  }
+}
 part(land,'box',stone,0,9,-11,6,4,3)
 function house(x,z,s,rot=0){
 let g=group(land,x,height(x,z)-.22,z);g.scale.setScalar(s);g.rotation.y=rot
@@ -44,9 +68,17 @@ for(let dx of [-1.55,0,1.55]){
 part(b,'box',wood,dx,3.57,2.55,.86,1.26,.12)
 part(b,'box',glow,dx,3.57,2.63,.56,.99,.08)
 part(b,'box',wood,dx,3.57,2.71,.08,1,.09)}
+lancet(b,0,2.03,2.676,1.29)
+for(let side of [-1,1]){
+  part(b,'box',wood,side*1.58,1.46,2.557,.138,2.44,.154,side*.58)
+  part(b,'box',wood,side*1.58,3.13,2.94,1.46,.082,.84)
+  part(b,'box',wood,side*1.58,3.62,3.32,1.49,.071,.072)
+  for(let j=-2;j<3;j++)part(b,'box',wood,side*1.58+j*.306,3.39,3.32,.059,.49,.059)
+}
 part(b,'box',wood,0,1.3,2.54,1.28,2.42,.15)}
 let roof=rand()>.52?0xb8492d:slate
 for(let a of [-1,1]){
+for(let j=0;j<11;j++)part(g,'box',roof,a*(.16+.29*j),7.098-j*.254,0,.52,.094,6.08,-a*.59)
 part(g,'box',roof,1.55*a,5.58,0,4.35,.31,6,-a*.72)
 for(let i=-3;i<=3;i++)part(g,'box',wood,1.55*a,5.63,i,4.46,.18,.12,-a*.72)}
 part(g,'leaf',stone,0,5.68,0,3.52,3.08,3.52,0,0,.785)

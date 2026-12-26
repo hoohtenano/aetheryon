@@ -134,6 +134,7 @@ if(!e.boss&&!e.event&&(e.dead-=dt)<0&&l>18){e.hp=e.max;Object.assign(e,e.home)}
 continue}
 if(!e.g.visible)continue
 let active=!e.boss||p.story&&(e.id!==6||fragments()===5),rage=e.hp<e.max*.5,r=e.boss?rage?9:7:3.4
+if(e.boss)animateWarden(e,rage)
 if(e.boss&&l<24)boss=e
 e.timer-=dt;e.stun-=dt
 if(e.stun<=0&&active){
@@ -180,7 +181,7 @@ $('party').innerHTML=p.party.map(n=>'◆ '+n+'　· AI').join('<br>')
 let dest=mark||(!p.story?things[0]:enemies.filter(e=>e.boss&&e.hp>0&&(e.id!=6||fragments()===5)).sort((a,b)=>distance(a)-distance(b))[0])
 $('task').innerHTML='<b>✦　'+(p.fallen.includes(6)?'The sixth dawn':p.story?'The lost constellation':'A call from Eldoria')+'</b><br>'+(dest?(mark?'Beacon':p.story?'Defeat '+dest.name:'Meet Sera past the bridge')+'　'+Math.round(distance(dest))+' m':'Guardian of the realms')+'<br><small>'+(p.story?fragments()+' / 5　Fragments':'J　Quest journal')+'</small>'+(eventTime>0?'<br>⚔ Rift invasion':'')
 $('boss').innerHTML=boss?boss.name+(boss.id===6&&fragments()<5?' · Sealed':!p.story?' · Speak to Sera':'')+meter(boss.hp/boss.max,'#f45151'):''
-$('bar').innerHTML=['✧','◈','ϟ','✷','✵'].map((s,i)=>'<div><span>'+powers[p.role][i]+'</span>'+(i-1>p.level?'×':cool[i+1]>0?Math.ceil(cool[i+1]):s)+'<small>'+(i+1)+'</small></div>').join('')
+$('bar').innerHTML=[0,1,2,3,4].map(sigil).map((s,i)=>'<div><span>'+powers[p.role][i]+'</span>'+(i-1>p.level?'×':cool[i+1]>0?Math.ceil(cool[i+1]):s)+'<small>'+(i+1)+'</small></div>').join('')
 mapDraw($('mini'))}
 let last=performance.now(),tick=0,auto=0
 function advance(now){
@@ -202,12 +203,13 @@ pollen.position.copy(hero.position);pollen.position.y+=sin(clock);pollen.rotatio
 sky.position.copy(camera.position)
 lightRealms(dt)
 for(let [m,y] of falls){m.position.y-=dt*13;if(m.position.y<0)m.position.y=y}
+animateRiver()
 water.position.y=-.15+sin(clock*2)*.04
 updateDetail()
 feedback(dt)
 for(let i=numbers.length-1;i>=0;i--){let n=numbers[i];n.t-=dt;project(n.el,n.v,3-n.t);if(n.t<0){n.el.remove();numbers.splice(i,1)}}
 if(!mode&&(tick-=dt)<=0){hud(boss);tick=.08}
-animateStrike()
+animateStrike();spellFx()
 footShadows();volcanicAir()
 drawActors([hero,mount,stable,familiar,...allies.map(a=>a.g),...enemies.map(e=>e.g),...things.filter(o=>!o.once).map(o=>o.g),...birds])
 }

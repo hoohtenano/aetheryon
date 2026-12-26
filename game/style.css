@@ -12,3 +12,29 @@
 .tag{font-weight:500;padding:2px 5px;background:linear-gradient(95deg,transparent,#0f1e2b70 22%,#0f1e2b70 78%,transparent)}
 #toast{bottom:auto;top:55%;left:24px;max-width:240px;transform:none;text-align:left}
 #stats,#task{backdrop-filter:blur(3px)}
+
+/* Gilded frames, inset enamel and restrained contrast over bright terrain. */
+.glass,#menu,#prompt{background:linear-gradient(112deg,#0a101bef,#172435dd);border-color:#bd995b99;box-shadow:inset 0 0 0 3px #0c121d66,0 6px 22px #080f1e42}
+#stats b,#boss,#menu h2{color:#ffe5ac;letter-spacing:.06em}
+#stats i,#boss i{background:#0b0e15;border:1px solid #ba995966;height:9px;transform:skew(-14deg);overflow:hidden}
+#stats em,#boss em{box-shadow:inset 0 2px 2px #ffffff59,inset 0 -3px 3px #210d2a70;transition:width .13s}
+#boss i{height:13px;border-color:#ecbf7b}
+#boss:not(:empty)::before,#boss:not(:empty)::after{content:"◆";position:absolute;color:#ffdda1;font-size:12px;bottom:4px}
+#boss::before{left:-11px}#boss::after{right:-11px}
+#mini{outline:1px solid #171622;outline-offset:2px;box-shadow:0 0 0 5px #b69964,0 6px 20px #03081199}
+#radar b{display:block;margin-top:12px;font:600 11px system-ui;letter-spacing:.18em}
+#task{max-width:315px;font-size:14px}
+#bar div{background:radial-gradient(ellipse at 45% 35%,#325876,#172737 58%,#0b101c);box-shadow:inset 0 0 0 3px #0b101e,inset 0 0 0 4px #d2a86677,0 4px 9px #0308139c;border-radius:13px 3px}
+#bar div:nth-child(even){color:#ffdb88;background:radial-gradient(ellipse at 45% 35%,#74402c,#372232 58%,#0b101c)}
+#bar svg,.gearIcon{width:31px;height:31px;vertical-align:middle;filter:drop-shadow(0 1px 4px #021223)}
+#bar span{font-weight:600;text-shadow:0 1px 3px black}
+#menu button{transition:background .14s,color .14s}
+#menu button:hover,#menu button.active{color:#1c1920;background:#edcd91}
+.tuning{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.tuning label{display:flex;justify-content:space-between;align-items:center;background:#ffffff08;padding:6px;font:13px system-ui}
+.tuning select{background:#0d1728;color:#efd5a1;border:1px solid #957341;padding:5px}
+@media(prefers-reduced-motion:no-preference){
+#shade:not([hidden]) #menu{animation:appear .17s ease-out}
+.damage{animation:appear .09s ease-out}
+@keyframes appear{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
+}

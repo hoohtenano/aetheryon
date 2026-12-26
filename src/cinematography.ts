@@ -84,7 +84,7 @@ function followHero(dt,boss){
   }
   rig.view+=(elevation-rig.view)*ease(13,dt)
   camera.rotation.set(rig.view,y-.115,0,'YXZ')
-  camera.fov=63+fight*1.7
+  camera.fov=63+fight*(target?.boss?6.4:1.7)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
 }
@@ -184,7 +184,12 @@ function lightRealms(dt){
   skyU.air.value.lerp(air.clone().convertLinearToSRGB(),k)
   skyU.zenith.value.lerp(high.clone().convertLinearToSRGB(),k)
   sun.target.position.copy(hero.position)
-  sun.position.copy(hero.position).add(V(-48,47,19))
+  const sunset=1-abs(day-.57)*2.4
+  const warmth=clamp(sunset,0,1)
+  scene.environmentIntensity=.18+.29*day
+  sun.position.copy(hero.position).add(V(-48,47-28*warmth,19))
+  key=key.clone().lerp(C(0xff8647),warmth*.75)
+  skyU.air.value.lerp(C(0xffab75).convertLinearToSRGB(),warmth*k*.72)
   sun.color.lerp(key,k);sun.intensity+=(power*day-sun.intensity)*k
   hemi.color.lerp(ambient,k);hemi.groundColor.lerp(bounce,k)
   hemi.intensity+=(fill*(day*.76+.24)-hemi.intensity)*k
@@ -192,10 +197,10 @@ function lightRealms(dt){
   scene.fog.density+=(density-scene.fog.density)*k
   fogTint.lerp(haze,k)
   scene.fog.color.copy(fogTint).multiplyScalar(day)
-  effects.visible=quality>0
+  effects.visible=settings[5]>0
   const shaft=V(-49,38,-100).add(camera.position).project(camera)
   const light=$('sunlight')
-  light.style.opacity=quality>0&&shaft.z<1&&abs(shaft.x)<1.5?String(.42*day):'0'
+  light.style.opacity=settings[5]>0&&shaft.z<1&&abs(shaft.x)<1.5?String(.42*day):'0'
   light.style.backgroundPosition=((1-shaft.x)*50)+'% '+((1+shaft.y)*50)+'%'
 }
 
@@ -228,15 +233,47 @@ addSurface(terrainMaterial,`
   }
 `)
 water.material=water.material.clone()
-water.material.roughness=.23
+// Surface slopes are advected independently of the shore colour.
+const current=new Uint8Array(128*128*4)
+for(let i=0;i<128*128;i++){
+  const a=(i%128)*PI/64,b=floor(i/128)*PI/64
+  current.set([128+21*cos(4*a+b)+12*sin(a-7*b),128+38*sin(6*b+2*cos(3*a))+17*sin(a-7*b),246,255],4*i)
+}
+const rippleMap=new T.DataTexture(current,128,128)
+rippleMap.wrapS=rippleMap.wrapT=T.RepeatWrapping
+rippleMap.magFilter=rippleMap.minFilter=T.LinearFilter
+rippleMap.repeat.set(23,5)
+rippleMap.needsUpdate=true
+water.material.normalMap=rippleMap
+water.material.flatShading=false
+water.material.envMapIntensity=1.42
+const spray=falls.filter((_,i)=>i%3===0).map(([m],i)=>{
+  const puff=aura(effects,m.position.x,1,m.position.z+.26,0xc6eeff,3,.29)
+  puff.material.blending=T.NormalBlending
+  return {puff,anchor:m.position,phase:i*.263}
+})
+function animateRiver(){
+  rippleMap.offset.set(clock*.115%1,clock*.039%1)
+  for(const {puff,anchor,phase} of spray){
+    const t=(clock*.42+phase)%1
+    puff.position.set(anchor.x+sin(phase+clock)*t,.52+2*t,anchor.z+t)
+    puff.scale.setScalar(2+4*t)
+    puff.material.opacity=.39*sin(t*PI)
+  }
+}
+water.material.roughness=.19
 water.material.metalness=.24
 addSurface(water.material,`
   vec2 coord=terrainPos.xz;
   vec4 stream=texture2D(field,coord*vec2(.045,.19)-vec2(time*.046,0.));
   float chop=texture2D(field,coord*vec2(.12,.56)+vec2(time*.06,.012)).g;
-  float shore=smoothstep(3.8,5.8,abs(coord.y-34.)+stream.g*.6);
+  float shore=smoothstep(4.9,5.84,abs(coord.y-34.)+stream.g*.6);
+  float depth=clamp((6.-abs(coord.y-34.))*.5,0.,1.);
+  float fresnel=pow(1.-clamp(normalize(cameraPosition-terrainPos).y,0.,1.),4.);
   float sparkle=smoothstep(.77,.96,.68*chop+.32*stream.g);
   diffuseColor.rgb=mix(vec3(.012,.19,.32),vec3(.055,.77,.73),stream.r*.67+shore*.52);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.013,.109,.176),depth*.44);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.65,.81,.99),.38*fresnel);
   diffuseColor.rgb+=vec3(.72,.92,1.)*(sparkle+shore*stream.b*.68+smoothstep(.72,.92,stream.b)*.24);
 `)
 
@@ -268,7 +305,7 @@ for(let j=0;j<14;j++){
   smoke.push(plume)
 }
 function volcanicAir(){
-  const active=region===3&&quality>0
+  const active=region===3&&settings[5]>0
   fireLight.visible=active
   fireLight.position.set(71+sin(p.z*.24)*3,2.6,p.z)
   fireLight.intensity=27+6*sin(clock*5)
@@ -393,6 +430,10 @@ function feedback(dt){
 }
 
 const distantShapes=new Map([
+  [geos.spruce,fronds(10,true)],
+  [geos.bough,fronds(11)],
+  [geos.fern,fronds(5)],
+  [geos.crag,geos.rock],
   [geos.round,new T.CylinderGeometry(1,1,1,7)],
   [geos.cone,new T.ConeGeometry(1,1,6)],
   [geos.taper,new T.CylinderGeometry(.65,1,1,6)],
@@ -400,12 +441,17 @@ const distantShapes=new Map([
   [geos.ring,new T.TorusGeometry(1,.05,4,24)]
 ])
 function updateDetail(){
-  const scale=[.52,.78,1,1.15][quality]
+  const scale=[.52,.78,1,1.15][settings[2]]
   for(const b of tiles){
     const center=b.boundingSphere.center.distanceTo(hero.position)
     const edge=center-b.boundingSphere.radius
     const data=b.userData
-    b.visible=(!data.detail||quality>0)&&edge<data.range*scale
+    b.visible=edge<data.range*scale
+    if(data.detail||data.plant){
+      const density=[.16,.44,.76,1][settings[3]]
+      b.count=floor(b.instanceMatrix.count*density*clamp(1-max(0,edge-8)/31,.16,1))
+      b.visible=b.visible&&b.count>0
+    }
     if(!b.visible)continue
     if(!data.high){
       data.high=b.geometry
@@ -416,4 +462,33 @@ function updateDetail(){
     b.geometry=far?data.low:data.high
     b.castShadow=data.casts&&edge<29
   }
+}
+
+const spellLight=new T.PointLight(0xffffff,0,7,2)
+scene.add(spellLight)
+const filament=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
+filament.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(25*3),3))
+filament.frustumCulled=false
+scene.add(filament)
+function spellFx(){
+  const strength=attackTime/.4
+  spellLight.position.copy(hero.position).add(V(-sin(hero.rotation.y),1.48,-cos(hero.rotation.y)))
+  spellLight.color.copy(arcs[0].material.color)
+  spellLight.intensity=settings[5]>0?strength*12:0
+  filament.visible=!!(attackTime&&aim&&aim.hp>0&&p.role!==0)
+  if(!filament.visible)return
+  const line=filament.geometry.attributes.position
+  const endpoint=aim.g.position.clone()
+  endpoint.y+=aim.boss?3.25:1
+  for(let i=0;i<25;i++){
+    const t=i/24,point=V().lerpVectors(spellLight.position,endpoint,t)
+    const amp=sin(t*PI)
+    if(p.role===1)point.y+=amp*.34*sin(clock*81+i*19)
+    if(p.role===2)point.x+=amp*.56*cos(clock*24+t*11)
+    if(p.role===3)point.y+=amp*1.16
+    line.setXYZ(i,point.x,point.y,point.z)
+  }
+  line.needsUpdate=true
+  filament.material.color.copy(spellLight.color)
+  filament.material.opacity=strength
 }
